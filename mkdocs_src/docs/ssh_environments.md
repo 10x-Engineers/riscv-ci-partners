@@ -15,7 +15,9 @@ key**, and it ends by itself after the time you chose.
   and on the board's own Linux kernel. The board types and their
   specifications are listed in
   [Compute Instance Specifications](compute_instances.md); the request form
-  shows which types are open right now.
+  shows which types are open right now, and what each one offers beyond
+  plain RV64GC (its RVA profile or added extensions, and its vector
+  extension).
 - **root access.** Install whatever you need with `apt-get`. Already
   installed: `build-essential` (gcc, g++, make), `git`, `curl`, `wget`,
   `python3`, `tmux`, `vim-tiny`, `nano`, `less`, `iproute2`, `ping`,
@@ -196,6 +198,7 @@ environment. In practice:
 | Run **Docker**, Podman or any other container engine inside | A container engine needs privileges (mounting file systems, creating namespaces and control groups, changing the firewall) that would also open the board and everybody else's environment. Docker works in Cloud-V's GitHub runners: see [Using Docker in your jobs](setting_up_github_runner.md#using-docker-in-your-jobs). |
 | Use **systemd** (`systemctl`) | Only the SSH server is started. Start your own services by hand, for example in `tmux`. |
 | Get onto the **board itself**, use its **hardware** (GPU, NPU, GPIO, serial, USB) or load **kernel modules** | Your environment has no hardware devices and runs on the board's kernel, which it cannot change. It also cannot reboot, change kernel settings (`sysctl`), set the clock or mount file systems. |
+| Run virtual machines with **KVM**, or use the **hypervisor extension** | Some boards have the hypervisor extension (see [Compute Instance Specifications](compute_instances.md)), but only the board's kernel can use it, and programs reach it through KVM (`/dev/kvm`), which an environment never gets. QEMU without KVM (pure emulation) works, slowly. |
 | Use **perf** or other tools that read hardware performance counters | They are not available inside the container. |
 | Send **raw network packets** | Tools that build their own packets do not work, and `ping` may not work either. Use `curl` to test a connection. |
 | Accept **incoming connections** | Your environment has no public address and no open ports. Reach your own services with `ssh -L` (see above). |
