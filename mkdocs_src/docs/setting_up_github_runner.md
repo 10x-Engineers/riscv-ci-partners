@@ -18,6 +18,8 @@ A complete workflow:
 ```yaml
 name: RISC-V CI
 on: [push, pull_request]
+permissions:
+  contents: read       # jobs get a read-only GITHUB_TOKEN
 
 jobs:
   build-and-test:
@@ -69,8 +71,14 @@ needs a package, install it in a step, every time:
 
 Things worth knowing about this model:
 
-- The very first job for a repository takes a few minutes longer while the
-  runner is provisioned on a board.
+![Timeline after a push. The first job for each board type waits a few minutes while a runner is prepared on a board, longer when Cloud-V is busy. Runners are prepared one after another. Jobs for the same board type run one after another: the next job waits in GitHub's queue, and after every job its runner is removed and a fresh one is prepared, so the next job waits for that too. Jobs for a different board type get their own runner, prepared right after the first one, and run at the same time. After your last job a fresh runner stays ready, so a job you push later starts at once; after a long pause, a runner is prepared again.](doc_images/github-runners-timeline.svg)
+
+- The first job for each board type takes a few minutes longer while a
+  runner is prepared on a board. It can take longer when Cloud-V is busy:
+  runners are prepared one at a time, oldest request first, and each board
+  holds a set number of runners, including idle ones waiting for their next
+  job. The same wait comes back when your repository has not used that board
+  type for a while, because we reclaim runners that sit unused.
 - Between back to back jobs there can be a short gap, usually one to three
   minutes, while the replacement runner comes up. Jobs queued during the gap
   wait and are picked up automatically.
@@ -81,6 +89,10 @@ Things worth knowing about this model:
 - Runner names look like `owner-repo-board-a1b2c3`. You will see them under
   Settings, Actions, Runners in your repository, appearing and disappearing
   as jobs run, which is normal.
+- Other repositories' CI runs on the same boards, so treat them as untrusted
+  machines. Run jobs that use valuable secrets, such as deploy keys or
+  release tokens, on GitHub-hosted or your own runners, and give jobs that
+  run here only the `permissions:` they need, for example `contents: read`.
 
 ## What is inside the runner
 
@@ -122,8 +134,11 @@ and whether it is idle or busy. Fleet wide board status is public at
 **The job sits in queued and nothing happens.** Three causes cover almost
 every case. The label does not match one from the table above, so check the
 spelling. The App is not installed on this particular repository, so check
-your installation's repository list. Or it is the repository's first job and
-provisioning is still running, so give it five minutes before worrying.
+your installation's repository list. Or no runner is ready for this board
+type yet: the first job for a board type, or the first after a long pause,
+waits while one is prepared, longer when Cloud-V is busy. Give it ten
+minutes. If the job is still queued after that, cancel the run and re-run it
+(this also retries a preparation that failed), or write to us.
 
 **The job between two others took longer to start.** That is the replacement
 gap described above. It is expected, and the job was never lost.
@@ -156,7 +171,9 @@ No. The GitHub App installation is the whole setup.
 
 **Is this safe to rely on for real projects?**
 Yes. Projects including llama.cpp run their RISC-V CI on this service. If a
-board goes down, provisioning moves to another board of the same type.
+board goes down, provisioning moves to another board of the same type. The
+boards are shared, though, so keep valuable secrets away from jobs that run
+here, as [How runners work](#how-runners-work) explains.
 
 **How do I stop using it?**
 Uninstall the App from the repository. Anything ours disappears on its own.

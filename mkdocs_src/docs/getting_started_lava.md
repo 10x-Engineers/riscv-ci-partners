@@ -20,7 +20,7 @@ Before you begin, ensure you have the following:
 
 A user account on our LAVA instance (where our LAVA server is hosted: https://kernelci-1.cloud-v.co) is required.
 
-You can request an account through [this](https://cloud-v.co/contactus) page.
+Ask for an account through the [contact form](https://cloud-v.co/contact): choose **KernelCI (LAVA webserver)** as the service. The form also asks for a compute instance: pick any one, and describe in the use case field what you want to boot and test.
 
 Admin will assign a username and password to your account.
 

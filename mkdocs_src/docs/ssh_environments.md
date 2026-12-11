@@ -48,6 +48,8 @@ key**, and it ends by itself after the time you chose.
 
 ## Getting one
 
+![From request to deletion. Ask: fill in the form with your SSH key; an email with a link arrives. Confirm: open the link and press Confirm within 48 hours, or the request is dropped. Approval: a person at Cloud-V reads your request, with no fixed time; a request that is not approved is closed, with an email. Wait in line: oldest request first, for each board type, until your turn. Preparation: usually a minute or two; if it keeps failing you get an email and we follow up. Then an email says your environment is ready, with your private link, and your days start: 7, 14 or 30 days, which you can extend by 7, 14 or 30 days at a time up to 60 days in total, with a reminder about 24 hours before the end. At the end date, or when you release it, the environment is deleted with every file in it, and you get an email. Rarely, an environment ends earlier, for example when its board is reinstalled; we email you then too, sometimes a day later.](doc_images/ssh-environment-lifecycle.svg)
+
 1. Open **[cloud-v.co/ssh-access](https://cloud-v.co/ssh-access)**, or use
    the SSH access request button on the Cloud-V website.
 2. Fill in the form: your name, your email, optionally your organization and
@@ -63,9 +65,12 @@ key**, and it ends by itself after the time you chose.
    dropped. If you did not ask for it, press **This was not me - withdraw
    it**.
 4. Wait for approval. A person at Cloud-V looks at every request, so this is
-   not instant. After approval your request waits for a free place on a
-   board, and then your environment is prepared, which takes a minute or
-   two. While it waits or is being prepared, the page updates by itself.
+   not instant. The page does not change by itself when your request is
+   approved, so you can close it: the email in step 5 has the link back.
+   After approval your request waits for a free place on a board, and then
+   your environment is prepared, which usually takes a minute or two. While
+   it waits for a place or is being prepared, the page updates by itself for
+   20 minutes after you open or reload it; after that, reload it.
 5. You get the email **"Your Cloud-V SSH environment cv-3f9a2c1d is
    ready"** (with your environment's name) and your **private link**. Your
    days start now.
@@ -101,6 +106,11 @@ ssh -o HostKeyAlias=cv-3f9a2c1d -J cloudv-jump@<host>:<port> root@<address>
 How it works: your connection first reaches the board's SSH port as
 `cloudv-jump`. That account has no shell on the board; it can only pass your
 connection on to your own environment, and only for the keys you registered.
+Inside that connection your ssh then logs in to your environment's own SSH
+server as root, so the session is encrypted all the way from your computer
+to your environment.
+
+![Hop 1: your ssh connects to the board's SSH port, the host and port shown on your page, as cloudv-jump, an account with no shell that lets only your registered keys through, and only to your own environment. Hop 2 runs inside hop 1: your ssh logs in to your environment's own SSH server as root, encrypted end to end. Your environment sits on a private network on the board next to other people's environments, which it cannot reach. Allowed: out to the internet over IPv4, through the board; in, only your own ssh through cloudv-jump, and you reach services you run there with ssh -L. Blocked: the board, other environments, private networks and mail ports 25, 465 and 587; nothing else can connect in, and there is no IPv6.](doc_images/ssh-environment-connection.svg)
 
 **Copying files** works through the same name:
 
@@ -134,15 +144,15 @@ SSH** extension (by jeanp413) and pick `cv-3f9a2c1d` from your SSH config.
 
 **"Too many authentication failures":** your ssh offered many other keys
 first (for example from an agent) and was stopped before it reached the
-right one. Tell it which key to use. Add these two lines to the block you
-pasted:
+right one. Tell it which key to use. Add these two lines to your
+environment's entry in `~/.ssh/config`, below its `Host cv-3f9a2c1d` line:
 
 ```
   IdentityFile ~/.ssh/<your key>
   IdentitiesOnly yes
 ```
 
-and these three once at the end of `~/.ssh/config`, for the hop through the
+and these three once at the end of the same file, for the hop through the
 board:
 
 ```
@@ -169,6 +179,9 @@ Everything is on your page, the link in your email:
 **At the end date** the environment is deleted with everything in it, and
 you get an email. You can ask for a new one at any time: it gets a new name
 and a new link, and you confirm your email and wait for approval again.
+Rarely, an environment ends earlier, for example when its board is
+reinstalled or the Cloud-V team has to remove it. You get an email then
+too, though after a reinstall it can take a day or so to arrive.
 
 **Several environments:** you can have 2 at the same time, of different
 board types. Each has its own link; "Lost your link?" sends all of them. For
@@ -201,7 +214,7 @@ environment. In practice:
 | Run virtual machines with **KVM**, or use the **hypervisor extension** | Some boards have the hypervisor extension (see [Compute Instance Specifications](compute_instances.md)), but only the board's kernel can use it, and programs reach it through KVM (`/dev/kvm`), which an environment never gets. QEMU without KVM (pure emulation) works, slowly. |
 | Use **perf** or other tools that read hardware performance counters | They are not available inside the container. |
 | Send **raw network packets** | Tools that build their own packets do not work, and `ping` may not work either. Use `curl` to test a connection. |
-| Accept **incoming connections** | Your environment has no public address and no open ports. Reach your own services with `ssh -L` (see above). |
+| Accept **incoming connections** | Your environment has no public address, and only your own ssh, through `cloudv-jump`, can connect to it. Reach your own services with `ssh -L` (see above). |
 | Reach **private networks**, the board or **other environments**, or send **mail** | Connections to 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 and 100.64.0.0/10, and to ports 25, 465 and 587, are blocked: they hang until they time out. There is no IPv6. |
 | Use more than your **share** | Past the memory limit, processes are killed (there is no swap). `free`, `top` and `nproc` show the whole board, not your share: use `make -j2`, not `make -j$(nproc)`. |
 | **Keep** anything after the end date | Everything is deleted at the end date, or when you release the environment, and nothing is backed up. Copy your work out in time. |
@@ -215,6 +228,36 @@ Use it for RISC-V development, as the
 [Acceptable Usage Policy](https://cloud-v.co/acceptable-usage-policy) says
 (for example, no crypto mining).
 
+## Direct access to a board
+
+If the request form does not work for you, or you need something it does
+not offer (a login on the board itself instead of a container, more time,
+or other boards), ask for direct access: use the
+[contact form](https://cloud-v.co/contact) and choose **Direct SSH Access**.
+A person at Cloud-V reads your request and answers by email. If we can give
+you access, the email has your login details, for example
+`ssh -p <port> <user>@<host>`. We pick a suitable board with you; the
+boards are described in
+[Compute Instance Specifications](compute_instances.md). No answer within a
+few days? Write to **cloud-v@10xengineers.ai**.
+
+Direct access is different from an SSH environment:
+
+- You log in to the board's own Linux, not to a container. The board is
+  usually shared with other people and with Cloud-V's CI runners, so do not
+  keep private keys, tokens or other secrets there.
+- You are a normal user: there is no root and no `sudo`. Build what you need
+  from source in your home directory, for example with
+  `./configure --prefix=$HOME/.local`. If you need a system package, ask
+  us to install it.
+- Common development tools are already installed, among them gcc, g++,
+  clang, make, cmake, git, Python 3, gdb, vim and tmux.
+
+**Editors:** VSCodium with the **Open Remote - SSH** extension (by
+jeanp413) works here too: run **Remote-SSH: Connect to Host...** from the
+command palette (`Ctrl+Shift+P`) and enter `<user>@<host>:<port>`, with the
+values from our email.
+
 ## Getting help
 
 Write to **cloud-v@10xengineers.ai** and mention your environment's name
@@ -222,6 +265,4 @@ Write to **cloud-v@10xengineers.ai** and mention your environment's name
 [Discord](https://discord.gg/H7EGrzV93p).
 
 If the request form does not work for you, or you need something it does
-not offer (a whole board, more time, other hardware), use the
-[contact form](https://cloud-v.co/contact) and choose **Direct SSH Access**.
-We get back to you by email.
+not offer, see [Direct access to a board](#direct-access-to-a-board).
