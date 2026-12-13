@@ -7,6 +7,11 @@ GitLab, hand us its token, and we run that runner on real hardware for you.
 
 ## Quick start
 
+Other projects' CI runs on the same boards. Before step 1, read
+[Secrets and shared boards](#secrets-and-shared-boards): depending on what
+your project keeps in GitLab, it may tell you to register a separate
+project instead of this one.
+
 1. In your GitLab project, go to Settings, CI/CD, Runners, and press
    New project runner. On that screen:
      - Tags: give the runner a tag that no other runner of your project
@@ -25,10 +30,7 @@ GitLab, hand us its token, and we run that runner on real hardware for you.
 3. The page reports progress while the runner is set up on a board, which
    takes a few minutes. When your project's Runners page shows the runner
    with a green dot, it is live.
-4. If your project has CI/CD variables with valuable secrets, such as a
-   deploy key, or publishes images or packages from its GitLab registries,
-   read [Secrets and shared boards](#secrets-and-shared-boards) first. Then
-   push a pipeline. If you gave the runner a tag in step 1, your jobs must
+4. Push a pipeline. If you gave the runner a tag in step 1, your jobs must
    request that tag; if you chose untagged, they need nothing special.
 
 A minimal `.gitlab-ci.yml`:
@@ -64,14 +66,14 @@ needs something specific, ask.
 
 The runner you created is a project runner, so it serves your project only.
 You pick the board type, and Cloud-V runs your runner on a board of that
-type as a long-lived process that polls your GitLab for work. Every job
-executes in a fresh Docker container on that board. Like any runner that
-uses GitLab's Docker executor with its default settings, it keeps your
-project's cache and, with GitLab's default `git fetch` strategy, its
-checkout in Docker volumes on the board, between jobs and also after the
-runner is removed. The default job image is `riscv64/debian:trixie-slim`,
-and you can use any riscv64 image instead with the ordinary `image:`
-keyword:
+type as a long-lived process that polls your GitLab for work, taking turns
+with the runners of other projects on that board. Every job executes in a
+fresh Docker container on that board. Like any runner that uses GitLab's
+Docker executor with its default settings, it keeps your project's cache
+and, with GitLab's default `git fetch` strategy, its checkout in Docker
+volumes on the board, between jobs and also after the runner is removed.
+The default job image is `riscv64/debian:trixie-slim`, and you can use any
+riscv64 image instead with the ordinary `image:` keyword:
 
 ```yaml
 build:
@@ -103,11 +105,19 @@ Other projects' CI runs on the same boards, so treat them as untrusted
 machines: whatever a job here can read or do while it runs, assume that
 someone else on the board can too. That covers every CI/CD variable in the
 job's scope, since GitLab passes them all whether the job uses them or not,
-and masking only hides them in job logs. It also covers the credentials
-GitLab gives every job: the job token, `CI_JOB_TOKEN`, which until the job
-ends can push to your project's container and package registries and
-download its secure files, and a deploy token named `gitlab-deploy-token`,
-which every job gets and which works until you revoke it. So:
+and masking only hides them in job logs. It also covers the job token,
+`CI_JOB_TOKEN`, which GitLab gives every job. Until the job ends, that
+token has the access level of the person who started the job, for example
+by pushing a commit or retrying the job. Among other things, it can push
+to your project's container and package registries, change its releases,
+read its Terraform state and download its secure files, and, if you
+allowed Git pushes with job tokens, push to your repository. It can also
+reach other projects whose Job token permissions let your project in, and
+on a self-hosted GitLab it can read the code, images and packages of all
+internal projects on your server. If your project, or the group it is
+directly in, has a deploy token named `gitlab-deploy-token`, GitLab gives
+that token to every job too, and it keeps working after the job ends,
+until it expires or you revoke it. So:
 
 - Keep valuable secrets, such as deploy keys or production tokens, out of
   jobs that run here. Give such a variable an environment scope, for
@@ -121,9 +131,22 @@ which every job gets and which works until you revoke it. So:
   hosted runners. Our runner then needs a tag of its own, with "Run
   untagged jobs" unchecked, as step 1 says for projects that use other
   runners too.
-- If people install images or packages from your project's registries, or
-  you keep keys in its secure files or in a `gitlab-deploy-token`, run
-  RISC-V CI in a separate project, such as a mirror, instead.
+- Run RISC-V CI in a separate project instead, such as a mirror, if a
+  stolen job token or deploy token could do real harm in this one: if
+  your deployments, your users or jobs that run elsewhere take images,
+  packages or release files from the project, if it keeps Terraform state
+  in GitLab or keys in secure files, if it lets job tokens push to its
+  repository or other projects let its jobs in, or if its jobs get a
+  `gitlab-deploy-token`.
+- Keep the two projects apart. In your main project's Settings, CI/CD,
+  Job token permissions (called Token Access before GitLab 17.2), make
+  sure that only the projects and groups on the allowlist get in, and that
+  neither the separate project nor a group it is in is on that list.
+  Another project's allowlist can let in a whole group, so do not put the
+  separate project anywhere inside a group that another project's
+  allowlist names. Do not put it directly in a group that has a
+  `gitlab-deploy-token` either: GitLab gives that token to the jobs of
+  every project directly in the group.
 - If a secret has already reached a job that ran here, replace it and
   revoke the old one.
 
@@ -145,8 +168,9 @@ Three things are required:
   server must send the full certificate chain. Self-signed certificates and
   certificates from a company's own authority do not work.
 
-Our boards cannot reach a GitLab that only exists inside your VPN, and in
-that case the self-managed setup at the end of this page is your route.
+Our boards cannot reach a GitLab that only exists inside your VPN. In that
+case, you can run the same setup on your own boards, as the last question
+of the [FAQ](#faq) explains.
 
 ## One runner per board type
 
@@ -163,20 +187,31 @@ first runner's 30 days are up, even if you deleted it in GitLab.
 ## Troubleshooting
 
 **The runner shows in GitLab but jobs stay pending.** Open the job. If
-GitLab says it is stuck, no online runner can take it: check that our
-runner has a green dot, and then the tags. GitLab gives a job only to a
-runner that has every tag the job lists, and a job with no tags only to a
-runner that runs untagged jobs. So a job meant for our runner must list our
-runner's tag, spelled the same, and no tag our runner lacks, such as
-`docker`; if our runner has no tag and runs untagged jobs, remove the
-`tags:` line instead. On gitlab.com, a job with no tags rarely waits:
-GitLab's hosted x86-64 runners take it, so it may not run on RISC-V at all.
+GitLab says it is stuck, no online runner can take it, which usually means
+the tags do not match. GitLab gives a job only to a runner that has every
+tag the job lists, and a job with no tags only to a runner that runs
+untagged jobs. So a job meant for our runner must list our runner's tag,
+spelled the same, and no tag our runner lacks, such as `docker`; if our
+runner has no tag and runs untagged jobs, remove the `tags:` line instead.
+On gitlab.com, a job with no tags rarely waits: GitLab's hosted x86-64
+runners take it, so it may not run on RISC-V at all.
 
-If the job is only pending, without the stuck message, it is waiting for
-the board: the runners of several projects share each board, which runs a
-limited number of GitLab jobs at a time, so your job waits for the jobs
-before it. Do not delete the runner for this: the form would refuse a new
-one for this project and board type until the 30 days are up.
+If the tags are right, the job is waiting for the board: the runners of
+several projects share each board, which runs a limited number of GitLab
+jobs at a time, so your job waits its turn. While the board runs other
+projects' jobs, your runner does not contact GitLab, and GitLab shows a
+runner as offline after two hours without contact. So after a long wait
+your runner's dot turns grey, the job shows as stuck, and GitLab may fail
+it. The dot turns green again by itself when the board gets to your
+runner; then retry any job that GitLab failed. Do not delete the runner
+for this: the form would refuse a new one for this project and board type
+until the 30 days are up.
+
+A runner that went live 31 or more days ago, though, has been recycled:
+we remove runners in a daily pass once their 30 days are up, and a
+removed runner never comes back. Delete it in GitLab and register a fresh
+one, as described below. If a younger runner stays grey for more than a
+day, write to us.
 
 **The form reported failure or the runner never appeared.** Check that the
 project URL is the address of the project's main page, copied from the
