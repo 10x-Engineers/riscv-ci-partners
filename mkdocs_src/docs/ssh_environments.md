@@ -8,7 +8,8 @@ key**, and it ends by itself after the time you chose.
 ## What you get
 
 - **Your own container on a shared board.** Every person gets a Linux
-  container on a real RISC-V board of the type they pick. It is not a whole
+  container on a real RISC-V board of the type they pick (or of another
+  type the team suggests for their use; see step 4). It is not a whole
   board and not a virtual machine: other people work on the same board,
   each in their own container, and no environment can reach another.
 - **Debian 13 (trixie) for riscv64**, running directly on the board's CPU
@@ -67,6 +68,12 @@ key**, and it ends by itself after the time you chose.
 4. Wait for approval. A person at Cloud-V looks at every request, so this is
    not instant. The page does not change by itself when your request is
    approved, so you can close it: the email in step 5 has the link back.
+   If another board type suits what you described better (for example, your
+   work needs no vector unit and that type has room), the team may change
+   your request to it instead of turning it down. You then get an email that
+   says so, and while the request waits, its page shows both types. If the
+   new type does not suit you, withdraw the request on that page (or release
+   the environment there, if it is already ready), or write to the team.
    After approval your request waits for a free place on a board, and then
    your environment is prepared, which usually takes a minute or two. While
    it waits for a place or is being prepared, the page updates by itself for
