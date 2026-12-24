@@ -27,56 +27,52 @@ HALO = 'paint-order="stroke" stroke="#EEF1F3" stroke-width="3" stroke-linejoin="
 def github():
     W = 720
     notes = [
-        "The first job for a board type waits a few minutes while a runner is prepared, longer when Cloud-V "
-        "is busy.",
-        "Your repository has one runner per board type, so Job 2 waits in GitHub's queue.",
-        "After every job its runner is removed and a fresh one is prepared, so the next job waits for it too.",
-        "Another board type gets its own runner, prepared right after the first one. Its jobs run at the same time.",
-        "After your last job a fresh runner stays ready, so a later push starts at once. After a long pause, "
-        "one is prepared again.",
+        "Every job gets a fresh runner of its own. Preparing one usually takes one to three minutes.",
+        "Your jobs run at the same time while slots are free, also on the same board type.",
+        "When every slot of a board type is taken, your job waits in line. The repository with the fewest "
+        "runners goes first, then the oldest job.",
+        "After a job its runner is removed. The slot goes to the next job in line, from any repository.",
+        "Every board type has its own boards and its own line.",
     ]
     NOTE_X, NOTE_W, NOTE_GAP = 46, 720 - 46 - 18, 17.25
     n_lines = [len(K.wrap(s, 12.5, NOTE_W)) for s in notes]
-    NOTE_Y0 = 312
+    NOTE_Y0 = 344
     H = int(NOTE_Y0 + sum(n * NOTE_GAP + 3.5 for n in n_lines) - NOTE_GAP - 3.5 + 18)
     d = K.new(W, H, "GitHub Actions runners on Cloud-V: what happens after you push",
-              "A timeline. One push queues Jobs 1 and 2 for visionfive2 and Job A for banana-pi-f3. The first "
-              "job for each board type waits while a runner is prepared on a board; runners are prepared one "
-              "after another, usually in a few minutes, longer when Cloud-V is busy. Job 2 waits in "
-              "GitHub's queue while Job 1 runs. After every job its runner is removed and a fresh one is "
-              "prepared, so Job 2 waits for that too. Job A runs at the same time, on its own runner. After the "
-              "last job a fresh runner stays ready, so Job 3 from a later push starts at once; after a long "
-              "pause, a runner is prepared again.")
+              "A timeline. One push queues Jobs 1, 2 and 3 for visionfive2 and Job A for banana-pi-f3. Every "
+              "job gets a fresh runner of its own, which usually takes one to three minutes to prepare. Two "
+              "visionfive2 slots are free, so Jobs 1 and 2 run at the same time, each on its own runner. "
+              "Job 3 waits in line until Job 1 has finished and its runner is removed; then a runner is "
+              "prepared for Job 3 in that slot. After your jobs the slots go to the next jobs in line, "
+              "which can belong to any repository. Job A runs at the same time on a banana-pi-f3 board, "
+              "which has its own line.")
     d.define(HATCH)
-    VF, VF_TEXT = "#5C6BC0", "#283593"
+    VF, OTHER = "#5C6BC0", "#CBD5E1"
 
     # header and legend
     d.text(20, 32, "What happens after you push", 15, 500)
-    d.text(20, 52, "Example: one push queues Jobs 1 and 2 for visionfive2 and Job A for banana-pi-f3.",
+    d.text(20, 52, "Example: one push queues Jobs 1, 2 and 3 for visionfive2 and Job A for banana-pi-f3.",
            12.5, fill=MUTED)
-    legend_w = sum(28 + K.text_width(t, 12) for t in ("preparing a runner", "job runs", "ready")) + 2 * 16
-    lx = 700 - legend_w
-    d.rect(lx, 22, 22, 13, rx=3, fill="url(#hatch)", stroke="#90A4AE", sw=1)
-    d.text(lx + 28, 33, "preparing a runner", 12, fill=MUTED)
-    lx += 28 + K.text_width("preparing a runner", 12) + 16
-    d.rect(lx, 22, 22, 13, rx=3, fill=VF, stroke=VF)
-    d.text(lx + 28, 33, "job runs", 12, fill=MUTED)
-    lx += 28 + K.text_width("job runs", 12) + 16
-    d.rect(lx, 22, 22, 13, rx=3, fill="#FFFFFF", stroke=VF, dashed=True, dash="3 2.5")
-    d.text(lx + 28, 33, "ready", 12, fill=MUTED)
+    legend = (("preparing a runner", dict(fill="url(#hatch)", stroke="#90A4AE", sw=1)),
+              ("your job runs", dict(fill=VF, stroke=VF)),
+              ("other jobs", dict(fill="#F1F5F9", stroke=OTHER, sw=1.1)))
+    lx = 700 - sum(28 + K.text_width(t, 12) for t, _style in legend) - 2 * 16
+    for label, style in legend:
+        d.rect(lx, 22, 22, 13, rx=3, **style)
+        d.text(lx + 28, 33, label, 12, fill=MUTED)
+        lx += 28 + K.text_width(label, 12) + 16
 
-    # time markers (behind the lanes)
-    for x, label in ((168, "You push"), (645, "Later push")):
-        d.line(x, 84, x, 262, color="#94A3B8", sw=1.3, dash="4 3")
-        d.text(x, 78, label, 12.5, 500, "middle", fill="#334155")
+    # the push (behind the lanes)
+    d.line(168, 84, 168, 294, color="#94A3B8", sw=1.3, dash="4 3")
+    d.text(168, 78, "You push", 12.5, 500, "middle", fill="#334155")
 
     # lane labels
-    d.code(20, 134, "visionfive2", 12.5)
-    d.text(20, 155, "Jobs 1, 2 and 3", 12, fill=SOFT)
-    d.code(20, 216, "banana-pi-f3", 12.5)
-    d.text(20, 237, "Job A", 12, fill=SOFT)
+    d.code(20, 154, "visionfive2", 12.5)
+    d.text(20, 175, "two slots", 12, fill=SOFT)
+    d.code(20, 250, "banana-pi-f3", 12.5)
+    d.text(20, 271, "one slot", 12, fill=SOFT)
 
-    P = 66   # every preparation takes about as long; they run one after another, never two at once
+    P = 66   # every preparation takes about as long
 
     def prep(x, y, h=38):
         d.rect(x, y, P, h, rx=6, fill="url(#hatch)", stroke="#90A4AE", sw=1)
@@ -86,39 +82,41 @@ def github():
         d.rect(x, y, w, h, rx=6, fill=VF, stroke=VF)
         d.text(x + w / 2, y + 24, name, 13, 500, "middle", "#FFFFFF")
 
-    def ready(x, y, w, label, h=38):
-        d.rect(x, y, w, h, rx=6, fill="#FFFFFF", stroke=VF, sw=1.4, dashed=True, dash="4 3")
-        d.text(x + w / 2, y + 23.5, label, 12, 400, "middle", VF_TEXT, max_w=w - 8)
+    def other(x, y, label, h=38):
+        w = 700 - x
+        d.rect(x, y, w, h, rx=6, fill="#F1F5F9", stroke=OTHER, sw=1.1)
+        d.text(x + w / 2, y + 23.5, label, 12, 400, "middle", MUTED, max_w=w - 8)
 
-    # lane 1: visionfive2
-    y1 = 118
-    J2 = 400
-    q = "Job 2 waits in GitHub's queue"
-    d.rect(172, 92, J2 - 8 - 172, 20, rx=5, fill="#FFFFFF", stroke="#94A3B8", sw=1.1, dashed=True, dash="3 3")
-    d.text(182, 106, q, 12, fill=MUTED, max_w=J2 - 8 - 172 - 16)
-    d.path("M%g 102H%gQ%g 102 %g 109V116" % (J2 - 8, J2 + 6, J2 + 13, J2 + 13), color="#94A3B8", sw=1.3)
+    # visionfive2, first slot: Job 1, then Job 3 from the line
+    y1, J3 = 118, 346
+    d.rect(172, 92, J3 - 8 - 172, 20, rx=5, fill="#FFFFFF", stroke="#94A3B8", sw=1.1, dashed=True, dash="3 3")
+    d.text(184, 106, "Job 3 waits for a slot", 12, fill=MUTED, max_w=J3 - 8 - 172 - 16)
+    d.path("M%g 102H%gQ%g 102 %g 109V116" % (J3 - 8, J3 + 6, J3 + 13, J3 + 13), color="#94A3B8", sw=1.3)
     prep(172, y1)
-    job(240, y1, 90, "Job 1")
-    prep(332, y1)
-    job(J2, y1, 80, "Job 2")
-    prep(482, y1)
-    ready(550, y1, 90, "Ready")
-    job(650, y1, 50, "Job 3")
+    job(240, y1, 104, "Job 1")
+    prep(J3, y1)
+    job(J3 + P + 2, y1, 96, "Job 3")
+    other(J3 + P + 2 + 98, y1, "Next jobs in line")
 
-    # lane 2: banana-pi-f3, prepared right after lane 1's first runner
-    y2 = 200
+    # visionfive2, second slot: prepared right after the first runner
+    y2 = 160
     prep(240, y2)
-    job(308, y2, 100, "Job A")
-    prep(410, y2)
-    ready(478, y2, 222, "Ready for your next job")
+    job(308, y2, 126, "Job 2")
+    other(436, y2, "Next jobs in line, from any repository")
+
+    # banana-pi-f3, prepared at the same time as the first visionfive2 runner
+    y3 = 234
+    prep(172, y3)
+    job(240, y3, 134, "Job A")
+    other(376, y3, "Next jobs in line, from any repository")
 
     # numbered badges
-    for x, y, n in ((172, 118, 1), (172, 92, 2), (365, 167, 3), (240, 200, 4), (675, 167, 5)):
+    for x, y, n in ((172, 118, 1), (308, 198, 2), (172, 92, 3), (J3, 156, 4), (172, 234, 5)):
         d.badge(x, y, n, r=9)
 
     # time axis
-    d.arrow(160, 270, 704, 270, color="#94A3B8", sw=1.4)
-    d.text(700, 288, "time", 12, fill=SOFT, anchor="end")
+    d.arrow(160, 302, 704, 302, color="#94A3B8", sw=1.4)
+    d.text(700, 320, "time", 12, fill=SOFT, anchor="end")
 
     y = NOTE_Y0
     for i, s in enumerate(notes, 1):
@@ -247,9 +245,9 @@ def ssh_lifecycle():
               "at Cloud-V reads the request, with no fixed time; a request that is not approved is closed, with "
               "an email. Wait in line: oldest request first, for each board type, until your turn. Preparation: "
               "usually a minute or two; if it keeps failing you get an email and the team follows up. Then an email "
-              "says the environment is ready, with your private link, and your days start: 7, 14 or 30 days, "
-              "extendable 7, 14 or 30 days at a time, up to 60 days in total, with a reminder about 24 hours "
-              "before the end. At the end date, or when you release it, the environment is deleted with every "
+              "says the environment is ready, with your private link, and your days start: 7 or 14 days, with a "
+              "reminder about 24 hours before the end. There is no extending: to keep working on a board "
+              "afterwards, ask again and wait your turn. At the end date, or when you release it, the environment is deleted with every "
               "file in it, and you get an email. Rarely, an environment ends earlier, for example when its "
               "board is reinstalled; we email you then too, sometimes a day later.")
     G = K.KINDS
@@ -322,22 +320,23 @@ def ssh_lifecycle():
     RX0, RW0, RY, RH = 16, 528, 272, 156
     d.rect(RX0, RY, RW0, RH, "board", rx=10)
     d.text(RX0 + 16, RY + 25, "Ready: your days start now", 14, 500, fill=d.title_color("board"))
-    bx0, bx1, bsplit, by = RX0 + 24, RX0 + 456, RX0 + 196, RY + 66
-    d.rect(bx0, by, bsplit - bx0, 26, rx=5, fill="#43A047", stroke="#43A047")
-    d.text((bx0 + bsplit) / 2, by + 17.5, "7, 14 or 30 days", 12, 500, "middle", "#FFFFFF")
-    d.rect(bsplit, by, bx1 - bsplit, 26, rx=5, fill="#E8F5E9", stroke="#66BB6A", dashed=True, dash="4 3")
-    d.text((bsplit + bx1) / 2, by + 17.5, "Extend by 7, 14 or 30 days at a time", 12, 400, "middle", "#1B5E20")
+    bx0, bend, by = RX0 + 24, RX0 + 244, RY + 66
+    d.rect(bx0, by, bend - bx0, 26, rx=5, fill="#43A047", stroke="#43A047")
+    d.text((bx0 + bend) / 2, by + 17.5, "7 or 14 days", 12, 500, "middle", "#FFFFFF")
     d.line(bx0, by - 6, bx0, by + 32, color="#33691E", sw=1.6)
-    d.line(bx1, by - 6, bx1, by + 32, color="#33691E", sw=1.6)
+    d.line(bend, by - 6, bend, by + 32, color="#33691E", sw=1.6)
     d.text(bx0, by + 47, "ready", 11.5, fill=SOFT, anchor="middle")
-    d.text(bx1, by + 47, "60 days in total at most", 11.5, fill=SOFT, anchor="middle")
-    d.line(bsplit, by - 8, bsplit, by, color="#283593", sw=1.2)
-    d.icon("mail", bsplit - 8, by - 26, 16, color=MAIL, sw=1.6)
-    d.text(bsplit + 13, by - 13, "reminder about 24 h before the end", 11.5, fill="#283593")
+    d.text(bend, by + 47, "end date", 11.5, fill=SOFT, anchor="middle")
+    # no extending: whoever needs more time asks again and queues
+    nx = bend + 14
+    d.text(nx, by + 10.5, "No extending. To keep going,", 12, 500, fill="#33691E", max_w=RX0 + RW0 - 14 - nx)
+    d.text(nx, by + 26, "ask again and wait your turn.", 12, fill=MUTED, max_w=RX0 + RW0 - 14 - nx)
+    d.icon("mail", bend - 8, by - 26, 16, color=MAIL, sw=1.6)
+    d.text(bend + 13, by - 13, "reminder about 24 h before the end", 11.5, fill="#283593")
     cx = RX0 + 16
     d.text(cx, RY + RH - 17, "On your page:", 12, fill=MUTED)
     cx += K.text_width("On your page:", 12) + 8
-    for label in ("Connect", "Extend", "Replace keys", "Release"):
+    for label in ("Connect", "Replace keys", "Release"):
         w = K.text_width(label, 12, 500) + 18
         d.rect(cx, RY + RH - 33, w, 23, rx=11.5, fill="#FFFFFF", stroke="#A5C882", sw=1.1)
         d.text(cx + w / 2, RY + RH - 17, label, 12, 500, "middle", "#33691E")
@@ -474,7 +473,7 @@ def overview():
         ("GitHub Actions", "loop", "#3949AB", "#EEF0FB", "CI for GitHub repositories",
          ["Install the Cloud-V GitHub App", [("Add a board label to ", "r"), ("runs-on:", "c")], "Push"],
          ["A fresh container on a real board for every job, with sudo and Docker",
-          "The first job on a board type usually waits a few minutes"]),
+          "Every job gets a fresh runner, usually within a few minutes"]),
         ("GitLab CI", "loop", "#C2410C", "#FFF1EA", "CI for gitlab.com or your own GitLab on the internet",
          ["Create a project runner in your GitLab",
           [[("Register its token at", "r")], [("cloud-v.co/gitlab-riscv-runner", "c")]]],
@@ -483,7 +482,7 @@ def overview():
          [[("Ask at ", "r"), ("cloud-v.co/ssh-access", "c")], "Confirm your email; a person approves",
           "When it is ready, connect with ssh"],
          ["Your own Debian container on a shared board, with root",
-          "7, 14 or 30 days, extendable up to 60"]),
+          "7 or 14 days; to keep going, ask again and wait your turn"]),
         ("LAVA lab", "flask", "#7B1FA2", "#F6EDFA", "Booting and testing Linux kernels",
          ["Ask for an account through the contact form", "Submit LAVA jobs from the web or with lavacli"],
          ["Your Linux kernel build booted and tested on a lab board",
@@ -512,12 +511,13 @@ def overview():
     d = K.new(W, H, "Ways to use Cloud-V's RISC-V boards",
               "Four cards. GitHub Actions: CI for GitHub repositories; install the Cloud-V GitHub App, add a "
               "board label to runs-on and push; every job runs in a fresh container on a real board, with sudo "
-              "and Docker, and the first job on a board type usually waits a few minutes. GitLab CI: CI for "
+              "and Docker, and gets a fresh runner, usually within a few minutes. GitLab CI: CI for "
               "gitlab.com or your own GitLab on the internet; create a project runner in your GitLab and register "
               "its token at cloud-v.co/gitlab-riscv-runner; your runner runs on a real board for 30 days, with a "
               "fresh Docker container for every job. SSH environment: ask at cloud-v.co/ssh-access, confirm your "
               "email, a person approves, and when it is ready, connect with ssh; you get your own Debian "
-              "container on a shared board, with root, for 7, 14 or 30 days, extendable up to 60. LAVA lab: ask "
+              "container on a shared board, with root, for 7 or 14 days; to keep going after that, you ask again "
+              "and wait your turn. LAVA lab: ask "
               "for an account through the contact form and submit LAVA jobs; your Linux kernel build is booted "
               "and tested on a lab board, with logs and results in the LAVA web interface; for firmware "
               "(OpenSBI, U-Boot), ask first. Which one to pick: "

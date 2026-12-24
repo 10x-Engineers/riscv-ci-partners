@@ -42,18 +42,19 @@ same bytes, so git shows only the diagrams you changed.
   read it.
 - Every label is a statement about how the service works. When that behaviour
   changes, check the diagrams that rely on it:
-  - GitHub timeline: one runner per repository and board type; a runner is
-    removed after each job and a fresh one is prepared; runners are prepared
-    one at a time, oldest request first; idle runners count against a board's
-    capacity; unused runners are reclaimed after a while.
+  - GitHub timeline: one runner per queued job, removed after the job; a board
+    runs a set number of jobs at once and serves every repository; when all
+    slots of a board type are taken, the repository with the fewest runners goes
+    first, then the oldest job; each board type has its own line.
   - GitLab flow: the runner registers with your GitLab and polls it from the
     board, over HTTPS, so every connection starts at the board; the server
     address comes from the project URL; every job runs in a fresh Docker
     container; the runner is removed after 30 days.
   - SSH lifecycle: confirm within 48 hours; a person approves; the queue is
     oldest first for each board type; preparation is retried and a failure
-    is followed up by email; 7, 14 or 30 days, extendable up to 60 in total;
-    a reminder about 24 hours before the end; emails at every end.
+    is followed up by email; 7 or 14 days, not extendable (ask again and
+    wait your turn); a reminder about 24 hours before the end; emails at
+    every end.
   - SSH connection: `cloudv-jump` on the board's SSH port, with no shell, only
     the registered keys and only to the environment; the private network; what
     the firewall allows and blocks.
