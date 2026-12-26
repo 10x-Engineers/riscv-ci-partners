@@ -8,7 +8,8 @@ key**, and it ends by itself after the time you chose.
 ## What you get
 
 - **Your own container on a shared board.** Every person gets a Linux
-  container on a real RISC-V board of the type they pick. It is not a whole
+  container on a real RISC-V board of the type they pick (or of another
+  type the team suggests for their use; see step 4). It is not a whole
   board and not a virtual machine: other people work on the same board,
   each in their own container, and no environment can reach another.
 - **Debian 13 (trixie) for riscv64**, running directly on the board's CPU
@@ -27,8 +28,10 @@ key**, and it ends by itself after the time you chose.
   with the other people on the board and has no fixed quota, so please keep
   what you store reasonable.
 - **Internet access**, outgoing only.
-- **Time:** 7, 14 or 30 days, counted from the moment your environment is
-  ready. You can extend it from your page, up to 60 days in total.
+- **Time:** 7 or 14 days, counted from the moment your environment is
+  ready. It cannot be extended: if you need a board after that, you ask
+  again and your new request waits its turn like everyone else's. Please
+  pick the shorter time if it is enough; others are waiting for a board too.
 
 ## What you need
 
@@ -48,7 +51,7 @@ key**, and it ends by itself after the time you chose.
 
 ## Getting one
 
-![From request to deletion. Ask: fill in the form with your SSH key; an email with a link arrives. Confirm: open the link and press Confirm within 48 hours, or the request is dropped. Approval: a person at Cloud-V reads your request, with no fixed time; a request that is not approved is closed, with an email. Wait in line: oldest request first, for each board type, until your turn. Preparation: usually a minute or two; if it keeps failing you get an email and we follow up. Then an email says your environment is ready, with your private link, and your days start: 7, 14 or 30 days, which you can extend by 7, 14 or 30 days at a time up to 60 days in total, with a reminder about 24 hours before the end. At the end date, or when you release it, the environment is deleted with every file in it, and you get an email. Rarely, an environment ends earlier, for example when its board is reinstalled; we email you then too, sometimes a day later.](doc_images/ssh-environment-lifecycle.svg)
+![From request to deletion. Ask: fill in the form with your SSH key; an email with a link arrives. Confirm: open the link and press Confirm within 48 hours, or the request is dropped. Approval: a person at Cloud-V reads your request, with no fixed time; a request that is not approved is closed, with an email. Wait in line: oldest request first, for each board type, until your turn. Preparation: usually a minute or two; if it keeps failing you get an email and we follow up. Then an email says your environment is ready, with your private link, and your days start: 7 or 14 days, with a reminder about 24 hours before the end. There is no extending: to keep working on a board afterwards, ask again and wait your turn. At the end date, or when you release it, the environment is deleted with every file in it, and you get an email. Rarely, an environment ends earlier, for example when its board is reinstalled; we email you then too, sometimes a day later.](doc_images/ssh-environment-lifecycle.svg)
 
 1. Open **[cloud-v.co/ssh-access](https://cloud-v.co/ssh-access)**, or use
    the SSH access request button on the Cloud-V website.
@@ -67,6 +70,12 @@ key**, and it ends by itself after the time you chose.
 4. Wait for approval. A person at Cloud-V looks at every request, so this is
    not instant. The page does not change by itself when your request is
    approved, so you can close it: the email in step 5 has the link back.
+   If another board type suits what you described better (for example, your
+   work needs no vector unit and that type has room), the team may change
+   your request to it instead of turning it down. You then get an email that
+   says so, and while the request waits, its page shows both types. If the
+   new type does not suit you, withdraw the request on that page (or release
+   the environment there, if it is already ready), or write to the team.
    After approval your request waits for a free place on a board, and then
    your environment is prepared, which usually takes a minute or two. While
    it waits for a place or is being prepared, the page updates by itself for
@@ -165,8 +174,9 @@ Match user cloudv-jump
 
 Everything is on your page, the link in your email:
 
-- **Time:** the end date, and **Extend** by 7, 14 or 30 days, up to 60 days
-  in total. About 24 hours before the end you get a reminder email.
+- **Time:** the end date. About 24 hours before the end you get a reminder
+  email. Environments cannot be extended, so that everybody who is waiting
+  gets a turn.
 - **SSH keys:** the fingerprints of the keys that get in, and **Replace
   keys** to change them (up to 5; what you paste replaces all of them). New
   keys usually work within a minute or two; until then the old ones still
@@ -178,7 +188,8 @@ Everything is on your page, the link in your email:
 
 **At the end date** the environment is deleted with everything in it, and
 you get an email. You can ask for a new one at any time: it gets a new name
-and a new link, and you confirm your email and wait for approval again.
+and a new link, and you confirm your email, wait for approval and wait your
+turn in line again, like any new request.
 Rarely, an environment ends earlier, for example when its board is
 reinstalled or the Cloud-V team has to remove it. You get an email then
 too, though after a reinstall it can take a day or so to arrive.

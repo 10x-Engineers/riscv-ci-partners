@@ -10,8 +10,8 @@ push. There is no account to create, no token to paste, and nothing to renew.
    on your repository. You can pick specific repositories or all of them, and
    change the selection later from your GitHub settings.
 2. Add a board label to `runs-on:` in your workflow file.
-3. Push. Your first job provisions a runner on a real board, usually within a
-   few minutes, and starts.
+3. Push. Cloud-V prepares a runner for each queued job on a real board, usually
+   within a few minutes, and the job starts.
 
 A complete workflow:
 
@@ -56,11 +56,11 @@ runners, and that is the point. You are testing on the real thing.
 
 ## How runners work
 
-Every job runs in a fresh container. When your job finishes, its runner
-deregisters itself and is gone, and a replacement is prepared for your
-repository automatically. Nothing carries over between jobs: no leftover
-files, no half-installed packages, no stale credentials. If your workflow
-needs a package, install it in a step, every time:
+Every job runs in a fresh container, on a runner prepared for that job. When
+the job finishes, its runner deregisters itself and is gone. Nothing carries
+over between jobs: no leftover files, no half-installed packages, no stale
+credentials. If your workflow needs a package, install it in a step, every
+time:
 
 ```yaml
 - name: Install dependencies
@@ -71,22 +71,26 @@ needs a package, install it in a step, every time:
 
 Things worth knowing about this model:
 
-![Timeline after a push. The first job for each board type waits a few minutes while a runner is prepared on a board, longer when Cloud-V is busy. Runners are prepared one after another. Jobs for the same board type run one after another: the next job waits in GitHub's queue, and after every job its runner is removed and a fresh one is prepared, so the next job waits for that too. Jobs for a different board type get their own runner, prepared right after the first one, and run at the same time. After your last job a fresh runner stays ready, so a job you push later starts at once; after a long pause, a runner is prepared again.](doc_images/github-runners-timeline.svg)
+![Timeline after a push that queues Jobs 1, 2 and 3 for visionfive2 and Job A for banana-pi-f3. Every job gets a fresh runner of its own, which usually takes one to three minutes to prepare. Two visionfive2 slots are free, so Jobs 1 and 2 run at the same time, each on its own runner. Job 3 waits in line until Job 1 has finished and its runner is removed; then a runner is prepared for Job 3 in that slot. After your jobs the slots go to the next jobs in line, from any repository. Job A runs at the same time on a banana-pi-f3 board, which has its own line.](doc_images/github-runners-timeline.svg)
 
-- The first job for each board type takes a few minutes longer while a
-  runner is prepared on a board. It can take longer when Cloud-V is busy:
-  runners are prepared one at a time, oldest request first, and each board
-  holds a set number of runners, including idle ones waiting for their next
-  job. The same wait comes back when your repository has not used that board
-  type for a while, because we reclaim runners that sit unused.
-- Between back to back jobs there can be a short gap, usually one to three
-  minutes, while the replacement runner comes up. Jobs queued during the gap
-  wait and are picked up automatically.
-- Each repository gets one runner per board type, and jobs for the same board
-  type run one after another. Different board types are independent, so a
-  repository using `visionfive2` and `banana-pi-f3` runs those jobs in
-  parallel.
-- Runner names look like `owner-repo-board-a1b2c3`. You will see them under
+- Every job waits while its runner is prepared on a board, usually one to three
+  minutes.
+- Each board runs a set number of jobs at once. While slots are free, your jobs
+  run in parallel, also on the same board type. For a large matrix the runners
+  come up a few at a time.
+- When every slot of a board type is taken, your job waits in line. The
+  repository with the fewest runners goes first, then the oldest job, so one
+  large matrix does not hold up everybody else.
+- Most boards serve every repository: when a job finishes, its slot goes to the
+  next job in line. Some boards can be reserved. There a slot stays with one
+  repository for some days, and other jobs for that board type may have to wait
+  longer.
+- A job needs one of the board labels from the table above. A job that asks only
+  for `self-hosted`, or for `riscv64` without a board label, gets no runner of
+  its own.
+- GitHub cancels a job that has waited for 24 hours. This is GitHub's limit for
+  self-hosted runners.
+- Runner names look like `owner-repo-board-a1b2c3d4`. You will see them under
   Settings, Actions, Runners in your repository, appearing and disappearing
   as jobs run, which is normal.
 - Other repositories' CI runs on the same boards, so treat them as untrusted
@@ -98,10 +102,10 @@ Things worth knowing about this model:
 
 Jobs run in a container from our open source runner image,
 [`cloudv10x/github-actions-riscv`](https://hub.docker.com/r/cloudv10x/github-actions-riscv),
-built on Ubuntu 24.04 for riscv64. The Docker Hub page always shows the
-current version, and the fleet runs a pinned tag of that image, so what you
-see there is what your job gets. The image ships the usual base: gcc, make,
-git, curl, sudo, and Docker.
+built on Ubuntu 24.04 for riscv64. Your job gets the newest build of that
+image. When a board cannot fetch it in time, your job gets the last one the
+board has. The image ships the usual base: gcc, make, git, curl, sudo, and
+Docker.
 
 The runner itself is the community RISC-V port of the GitHub Actions runner,
 maintained at
@@ -125,23 +129,25 @@ machines, so avoid pulling enormous images you do not need.
 
 ## Checking on things
 
-Your repository's Settings, Actions, Runners page shows the current runner
-and whether it is idle or busy. Fleet wide board status is public at
+Your repository's Settings, Actions, Runners page shows the runners of your
+current jobs. An empty list only means that none of your jobs is being served
+right now. Fleet wide board status is public at
 [monitor.cloud-v.co](https://monitor.cloud-v.co).
 
 ## Troubleshooting
 
 **The job sits in queued and nothing happens.** Three causes cover almost
-every case. The label does not match one from the table above, so check the
-spelling. The App is not installed on this particular repository, so check
-your installation's repository list. Or no runner is ready for this board
-type yet: the first job for a board type, or the first after a long pause,
-waits while one is prepared, longer when Cloud-V is busy. Give it ten
-minutes. If the job is still queued after that, cancel the run and re-run it
-(this also retries a preparation that failed), or write to us.
+every case. A label does not match: the job needs a board label from the table
+above, and next to it only `self-hosted`, `linux` or `riscv64`. The App is not
+installed on this particular repository, so check your installation's repository
+list. Or the job is waiting in line because every slot of that board type is
+taken. It keeps its place in the line, so there is no need to cancel and re-run
+it. After 24 hours in the queue GitHub cancels it; then run it again. If it is
+still queued after a few hours, write to us.
 
-**The job between two others took longer to start.** That is the replacement
-gap described above. It is expected, and the job was never lost.
+**A runner is idle, but my job stays queued.** GitHub decides when a job may
+start. With `strategy.max-parallel` or a `concurrency` group in the workflow it
+holds jobs back until earlier ones have finished, even when a runner is ready.
 
 **A package will not install.** RISC-V support across the package ecosystem
 is still growing, and some packages have no riscv64 build yet. Building from
@@ -156,11 +162,11 @@ name, the board label you used, and what you saw, or ask on our
 ## FAQ
 
 **Can one repository use several board types?**
-Yes. Each board type gets its own runner, and jobs on different board types
-run in parallel.
+Yes. Each board type has its own boards and its own line, and jobs on different
+board types run in parallel.
 
 **Can I run several jobs in parallel on the same board type?**
-No. One runner per board type per repository, jobs run sequentially.
+Yes, as far as slots are free. Every job gets a runner of its own.
 
 **Do packages I install stick around?**
 No, and that is deliberate. Every job starts clean. Put your dependencies in
