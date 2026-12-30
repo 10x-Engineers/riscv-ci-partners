@@ -6,6 +6,8 @@ Each instance type shown below may represent one or more instances in actual dep
 
 **Clock Frequency** is the highest clock the board's firmware and kernel let its cores run at, where that is known, and otherwise the chip maker's rated maximum. It can be below the chip's headline figure: SiFive's boot loader sets the HiFive Unleashed's cores to 1 GHz, although the FU540 is rated up to 1.5 GHz.
 
+**Core count** and **memory** are those of the whole board. An SSH environment gets a part of them: see [Cores, memory and hardware](ssh_environments.md#cores-memory-and-hardware).
+
 **Profile** is the RISC-V profile the chip's maker says it meets. Every instance supports at least RV64GC.
 
 The **complete ISA string** is what each instance's Linux kernel reports in `/proc/cpuinfo`. A kernel lists only extensions it can name and that its device tree describes or implies, so some strings leave out extensions the chip has: for example Zicbop on the Orange Pi RV2, Banana Pi F3 and Milk-V Jupiter, Zfh on the Milk-V Pioneer Box, and named features of the RVA22 and RVA23 profiles such as Za64rs and Ziccrse.
@@ -171,7 +173,7 @@ The **complete ISA string** is what each instance's Linux kernel reports in `/pr
 <div style="flex: 2;line-height: 1.2;">
   <h3>Compute Instance: Milk-V Jupiter</h3>
   <p><strong>Architecture:</strong> riscv64</p>
-  <p><strong>Clock Frequency (per core):</strong> 1.8 GHz</p>
+  <p><strong>Clock Frequency (per core):</strong> 1.6 GHz</p>
   <p><strong>Core Count:</strong> 8</p>
   <p><strong>Memory:</strong> 16 GB LPDDR4X</p>
   <p><strong>Type:</strong> Physical Board</p>
@@ -203,7 +205,7 @@ The **complete ISA string** is what each instance's Linux kernel reports in `/pr
   <p><strong>Profile:</strong> RVA23</p>
   <p style="word-break: break-word; white-space: normal;">
 <p><strong>ISA Extensions:</strong> Standard + Privilege + Hypervisor + Vector (RVV 1.0) + Bit manipulation + Cryptography</p>
-<p><strong>Note:</strong> The profile, extensions and complete ISA string are those of the X100 cores, where programs run by default. The A100 AI cores have no hypervisor extension and use 1024-bit vectors instead of 256-bit.</p>
+<p><strong>Note:</strong> The profile, extensions and complete ISA string are those of the X100 cores, where programs run by default. The A100 AI cores have no hypervisor extension and use 1024-bit vectors instead of 256-bit. They are currently not enabled for CI jobs or SSH environments.</p>
     <details style="max-width: 600px;">
       <summary>Show complete ISA string</summary>
       <p style="word-break: break-word; margin-top: 0.5rem;">
