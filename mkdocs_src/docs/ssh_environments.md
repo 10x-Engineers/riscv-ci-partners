@@ -190,8 +190,10 @@ SSH** extension (by jeanp413) and pick `cv-3f9a2c1d` from your SSH config.
 - Your key is not in the default place: run `ssh-add ~/.ssh/<your key>`
   first.
 - `ssh -v cv-3f9a2c1d` shows where the connection stops.
-- It hangs or times out: the network you are on may block the board's port.
-  Try another network, or write to us.
+- It hangs or times out: look at your page first. If your board is offline,
+  the page says so (see [Managing your
+  environment](#managing-your-environment)). Otherwise the network you are on
+  may block the board's port. Try another network, or write to us.
 
 **"Too many authentication failures":** your ssh offered many other keys
 first (for example from an agent) and was stopped before it reached the
@@ -235,6 +237,23 @@ turn in line again, like any new request.
 Rarely, an environment ends earlier, for example when its board is
 reinstalled or the Cloud-V team has to remove it. You get an email then
 too, though after a reinstall it can take a day or so to arrive.
+
+**If your board goes offline:** boards fail now and then, and some faults take
+days to repair. Your page says when your board does not answer our checks.
+After about two hours you also get an email, and you can choose:
+
+- **Wait for the board.** There is nothing to do: you get an email when it is
+  back. In most cases your environment and its files are then available again,
+  but we cannot guarantee it. The end date stays the same.
+- **Continue on another board** of the same type, if one is online. On your
+  page, press **Continue on another board**. You get a new environment for the
+  days that were left when your board went offline, but at most 14. It starts
+  empty and has a new name, so you set up the connection once more. The link
+  to your page stays the same. The environment on the offline board is deleted
+  as soon as that board answers again, with the files in it.
+
+Your files are on that one board only, and we keep no copies. Copy results that
+you need to your own computer while you work, not only at the end.
 
 **What we record:** to operate the shared boards and to detect misuse, we
 record the time, IP address and key of each login, when the connection ends
