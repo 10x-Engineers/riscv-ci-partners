@@ -17,7 +17,7 @@ project instead of this one.
      - Tags: give the runner a tag that no other runner of your project
        has, like `riscv`, and remember it for step 4. If you will register
        this project on more than one board type, give each of those runners
-       its own tag, such as `visionfive2` and `banana-pi-f3`. Check "Run
+       its own tag, such as `visionfive2` and `milkv-jupiter2`. Check "Run
        untagged jobs" instead only if our runner is the only runner your
        project uses: otherwise other runners that take untagged jobs, such
        as GitLab's hosted runners on gitlab.com, can run jobs you meant for
@@ -51,7 +51,6 @@ build-and-test:
 | Board | CPU | Cores | ISA |
 | --- | --- | --- | --- |
 | StarFive VisionFive 2 | JH7110 1.5 GHz | 4 | RV64GC, Zba, Zbb |
-| Banana Pi BPI-F3 | SpacemiT K1 1.6 GHz | 8 | RVA22, RVV 1.0 |
 | Milk-V Pioneer | SG2042 2 GHz | 64 | RV64GC, XTheadVector (draft RVV 0.7.1) |
 | Milk-V Jupiter 2 | SpacemiT K3 (X100) 2.15 GHz | 8 | RVA23, RVV 1.0, H |
 
@@ -177,7 +176,7 @@ of the [FAQ](#faq) explains.
 Each project gets one runner per board type, and its jobs on that board run
 one after another; they can also wait for other projects' jobs, since
 boards are shared. Different board types are independent, so a project
-registered on both VisionFive 2 and Banana Pi F3 can run jobs on both at
+registered on both VisionFive 2 and Milk-V Jupiter 2 can run jobs on both at
 once. Give the two runners different tags, as step 1 says, and put the
 right one on each job: GitLab gives a job to any runner that has all of its
 tags, so with one shared tag each job lands on whichever board asks first.
